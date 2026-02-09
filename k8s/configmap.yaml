@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bulletin-sensor-config
+  namespace: dagster
+  labels:
+    app: bulletin-sensor
+    component: code-location
+data:
+  # Configuration file path
+  CONFIG_PATH: "/app/config/config.json"
+  
+  # Parquet Export Configuration
+  PARQUET_EXPORT_FOLDER_PATH: "/app/data/parquet/"
+  PARQUET_EXPORT_FILE_NAME: "de_bulletin_data.parquet"
+  PARQUET_COMPRESSION: "SNAPPY"

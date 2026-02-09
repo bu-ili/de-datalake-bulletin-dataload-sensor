@@ -15,11 +15,11 @@ from de_datalake_bulletin_dataload.defs.assets import (
 )
 
 
-bulletin_raw_job = define_asset_job(
-    name="bulletin_raw_job",
+bulletin_sensor_job = define_asset_job(
+    name="bulletin_sensor_job",
     selection=[fetch_export_pages_data, fetch_export_media_data],
-    tags={"dagster/asset_group": "bulletin_raw"},
-    description="Job to materialize bulletin_raw asset group for Bulletin data lake.",
+    tags={"dagster/asset_group": "bulletin_raw_sensor"},
+    description="Job to materialize bulletin_raw_sensor asset group for Bulletin data lake.",
 )
 
 
@@ -54,7 +54,7 @@ def fetch_latest_modified_date(endpoint: str, config: dict) -> str:
 
 
 @sensor(
-    job=bulletin_raw_job,
+    job=bulletin_sensor_job,
     minimum_interval_seconds=600,
     default_status=DefaultSensorStatus.RUNNING,
 )
