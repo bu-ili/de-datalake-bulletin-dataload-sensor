@@ -55,7 +55,7 @@ def fetch_latest_modified_date(endpoint: str, config: dict) -> str:
 
 @sensor(
     job=bulletin_raw_job,
-    minimum_interval_seconds=86400,
+    minimum_interval_seconds=600,
     default_status=DefaultSensorStatus.RUNNING,
 )
 def bulletin_data_sensor(context: SensorEvaluationContext):

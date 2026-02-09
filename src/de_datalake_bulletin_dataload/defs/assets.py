@@ -162,8 +162,8 @@ async def fetch_all_pages(
 
 
 @asset(
-    name="bulletin_raw_pages",
-    group_name="bulletin_raw",
+    name="bulletin_sensor_pages",
+    group_name="bulletin_raw_sensor",
 )
 async def fetch_export_pages_data(
     context: AssetExecutionContext,
@@ -247,8 +247,8 @@ async def fetch_export_pages_data(
 
 
 @asset(
-    name="bulletin_raw_media",
-    group_name="bulletin_raw",
+    name="bulletin_sensor_media",
+    group_name="bulletin_raw_sensor",
 )
 async def fetch_export_media_data(
     context: AssetExecutionContext,
