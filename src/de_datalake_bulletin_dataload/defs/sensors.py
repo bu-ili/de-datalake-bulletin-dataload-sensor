@@ -117,13 +117,13 @@ def bulletin_data_sensor(context: SensorEvaluationContext):
                 "source": "bulletin_data_sensor",
                 "dagster-k8s/config": {
                     "container_config": {
-                        "image": "de-bulletin:latest",
+                        "image": "ghcr.io/bu-ili/de-bulletin-sensor:dev",
                         "resources": {
                             "requests": {"cpu": "500m", "memory": "1Gi"},
                             "limits": {"cpu": "1000m", "memory": "2Gi"},
                         },
                     },
-                    "pod_spec_config": {"imagePullSecrets": [{"name": "ghcr-creds"}]},
+                    "pod_spec_config": {"imagePullSecrets": [{"name": "ghcr-secret"}]},
                 },
             },
         )
