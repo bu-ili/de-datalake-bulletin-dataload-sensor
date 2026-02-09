@@ -10,13 +10,13 @@ from de_datalake_bulletin_dataload.defs.assets import (
 )
 from de_datalake_bulletin_dataload.defs.sensors import (
     bulletin_data_sensor,
-    bulletin_raw_job,
+    bulletin_sensor_job,
 )
 
 defs = Definitions(
     assets=[fetch_export_pages_data, fetch_export_media_data],
     sensors=[bulletin_data_sensor],
-    jobs=[bulletin_raw_job],
+    jobs=[bulletin_sensor_job],
     resources={
         "get_config": ConfigResource(config_path=EnvVar("CONFIG_PATH")),
         "parquet_export_path": ParquetExportResource(
