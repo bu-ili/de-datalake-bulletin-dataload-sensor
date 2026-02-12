@@ -11,12 +11,20 @@
     "idempotency_param": "&modified_after=",
     "partition_date_prefix": "load_date=",
     "partition_time_prefix": "load_time=",
-    "parquet_file_extension": "*.parquet",
     "http_client": {
         "max_connections": 50,
         "max_keepalive_connections": 20,
         "connect_timeout": 10.0,
         "total_timeout": 30.0,
         "http2": true
+    },
+    "paths": {
+        "parquet_export_folder_path": "bulletin_raw/",
+        "parquet_file_name": "de_bulletin_data.parquet",
+        "parquet_compression": "SNAPPY"
+    },
+    "aws": {
+        "s3_bucket_name": "buaws-datalake-nonprod-s3",
+        "region_name": "us-east-1"
     }
 }

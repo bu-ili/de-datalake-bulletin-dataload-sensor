@@ -1,6 +1,4 @@
 import httpx
-import os
-import json
 from dagster import (
     sensor,
     RunRequest,
@@ -13,7 +11,7 @@ from de_datalake_bulletin_dataload.defs.assets import (
     fetch_export_pages_data,
     fetch_export_media_data,
 )
-
+from de_datalake_bulletin_dataload.defs.resources import ConfigResource
 
 bulletin_sensor_job = define_asset_job(
     name="bulletin_sensor_job",
@@ -22,23 +20,18 @@ bulletin_sensor_job = define_asset_job(
     description="Job to materialize bulletin_raw_sensor asset group for Bulletin data lake.",
 )
 
-
-def fetch_latest_modified_date(endpoint: str, config: dict) -> str:
+def fetch_latest_modified_date(endpoint: str, base_url: str, latest_modified_param: str) -> str:
     """Fetch the most recent modified date from Bulletin Wordpress API for an endpoint.
-
-    The sensor parameter defines the query to get the latest modified record. The response
-    is compared against the last known modified date stored in the sensor cursor.
 
     Args:
         endpoint (str): API endpoint to query (e.g., 'pages', 'media').
-        config (dict): Configuration dictionary containing base_url and latest_modified_param.
+        base_url (str): Base URL for the API.
+        latest_modified_param (str): Query parameter for latest modified record.
 
     Returns:
         str: Datetime string of the latest modified date, or '2000-01-01T00:00:00' if fetch fails.
     """
-    base_url = config.get("base_url", "")
-    sensor_param = config.get("latest_modified_param", "")
-    url = f"{base_url}{endpoint}{sensor_param}"
+    url = f"{base_url}{endpoint}{latest_modified_param}"
 
     try:
         response = httpx.get(url, timeout=30.0)
@@ -52,11 +45,11 @@ def fetch_latest_modified_date(endpoint: str, config: dict) -> str:
 
     return "2000-01-01T00:00:00"
 
-
 @sensor(
     job=bulletin_sensor_job,
     minimum_interval_seconds=600,
-    default_status=DefaultSensorStatus.RUNNING,
+    default_status=DefaultSensorStatus.STOPPED,
+    required_resource_keys={"get_config"},
 )
 def bulletin_data_sensor(context: SensorEvaluationContext):
     """Check for new or modified content in Bulletin API and trigger assets if found.
@@ -66,20 +59,20 @@ def bulletin_data_sensor(context: SensorEvaluationContext):
 
     Args:
         context (SensorEvaluationContext): Dagster SensorEvaluationContext for logging.
-
     Returns:
         RunRequest: If new data is detected, triggers asset materialization with updated cursor.
         SkipReason: If no new data is detected, skips the run with a reason.
     """
-    config_path = os.getenv("CONFIG_PATH", "/app/config/config.json")
-    with open(config_path, "r") as f:
-        config = json.load(f)
+    # Explicitly load required config values
+    get_config = context.resources.get_config
+    base_url = get_config.get_config_value("base_url", required=True)
+    latest_modified_param = get_config.get_config_value("latest_modified_param", required=True)
 
     cursor = context.cursor or "2000-01-01T00:00:00|2000-01-01T00:00:00"
     last_pages_modified, last_media_modified = cursor.split("|")
 
-    latest_pages = fetch_latest_modified_date("pages", config)
-    latest_media = fetch_latest_modified_date("media", config)
+    latest_pages = fetch_latest_modified_date("pages", base_url, latest_modified_param)
+    latest_media = fetch_latest_modified_date("media", base_url, latest_modified_param)
 
     context.log.info(
         f"Last known - Pages: {last_pages_modified}, Media: {last_media_modified}"
@@ -99,13 +92,13 @@ def bulletin_data_sensor(context: SensorEvaluationContext):
             run_key=f"{latest_pages}_{latest_media}",
             run_config={
                 "ops": {
-                    "bulletin_raw_pages": {
+                    "bulletin_sensor_pages": {
                         "config": {
                             "upload_to_s3": False,
                             "full_refresh": False,
                         }
                     },
-                    "bulletin_raw_media": {
+                    "bulletin_sensor_media": {
                         "config": {
                             "upload_to_s3": False,
                             "full_refresh": False,
@@ -117,7 +110,7 @@ def bulletin_data_sensor(context: SensorEvaluationContext):
                 "source": "bulletin_data_sensor",
                 "dagster-k8s/config": {
                     "container_config": {
-                        "image": "ghcr.io/bu-ili/de-bulletin-sensor:dev",
+                        "image": "ghcr.io/bu-ili/de-bulletin-sensor",
                         "resources": {
                             "requests": {"cpu": "500m", "memory": "1Gi"},
                             "limits": {"cpu": "1000m", "memory": "2Gi"},
