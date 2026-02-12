@@ -66,6 +66,7 @@ def export_to_parquet(
     )
 
     export_df = export_df.with_columns([hash_expr.str.encode("hex").alias("dl_hash")])
+    compression = get_config.get_config_value("parquet_compression")
 
     export_df.write_parquet(export_file_path, compression="snappy")
     context.log.info(
